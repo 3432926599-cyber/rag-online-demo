@@ -2,3 +2,5 @@ capture.py
 build.py
 demo_data.json
 _check.js
+*.pyc
+__pycache__/
