@@ -306,6 +306,26 @@ body.welcome-mode .empty { flex: 0 1 auto; width: 100%; padding: 0; margin: auto
 .wsuggest .ws-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wrecent-empty { font-size: 12px; color: var(--text-placeholder); padding: 8px 4px; }
 
+/* 演示问题快捷区 */
+.demo-section { width: 100%; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.demo-label { font-size: 12px; color: var(--text-tertiary); letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; }
+.demo-label .demo-spark { color: #2563eb; font-size: 13px; }
+.demo-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.demo-chip {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  font-size: 12.5px; color: var(--text-secondary);
+  background: var(--bg-card); border: 1px solid var(--border-card);
+  border-radius: 16px; padding: 7px 12px; line-height: 1.3;
+  transition: transform 140ms var(--ease-out-quart), background-color 140ms var(--ease-out-quart), color 140ms var(--ease-out-quart), border-color 140ms var(--ease-out-quart);
+}
+.demo-chip:hover { transform: translateY(-1px); background: #2563eb; border-color: #2563eb; color: #fff; }
+.demo-chip .dc-num { font-size: 11px; opacity: 0.55; font-variant-numeric: tabular-nums; }
+
+/* 对话页演示问题条 */
+.composer-demo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 32px 8px; }
+.composer-demo .cd-label { font-size: 11.5px; color: var(--text-tertiary); flex-shrink: 0; }
+.composer-demo .demo-chip { padding: 5px 10px; font-size: 11.5px; border-radius: 14px; }
+
 /* 输入区 */
 .composer {
   padding: 16px 32px 20px;
@@ -508,7 +528,6 @@ body.welcome-mode .empty { flex: 0 1 auto; width: 100%; padding: 0; margin: auto
     <div class="chat-header">
       <div class="chat-header-inner">
         <button class="sidebar-toggle" id="sidebar-toggle" title="文档库" aria-label="打开文档库"></button>
-        <span class="brand-logo" style="display:inline-flex;align-items:center;gap:8px;font-size:18px;font-weight:600;color:var(--text-primary,#1a1a1a)"><span style="display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:7px;background:#2563eb;color:#fff;font-size:14px">R</span>RAG Demo</span>
         <h1>招投标知识库</h1>
         <label class="llm-switch" id="llm-switch-label" title="关闭后仅显示检索到的文档片段与相似度，不调用大模型生成答案">
           <input type="checkbox" id="llm-toggle" checked>
@@ -530,6 +549,10 @@ body.welcome-mode .empty { flex: 0 1 auto; width: 100%; padding: 0; margin: auto
             </div>
           </div>
           <div class="welcome-suggests" id="welcome-suggests">
+            <div class="demo-section">
+              <div class="demo-label"><span class="demo-spark">✦</span> 演示问题 · 点击填入</div>
+              <div class="demo-chips" id="demo-chips-welcome"></div>
+            </div>
             <div class="wsuggest-label" id="recent-label" style="display:none;">最近更新的资料</div>
             <div id="welcome-recent"></div>
           </div>
@@ -538,6 +561,7 @@ body.welcome-mode .empty { flex: 0 1 auto; width: 100%; padding: 0; margin: auto
     </div>
 
     <div class="composer" id="composer" style="display:none;">
+      <div class="composer-demo"><span class="cd-label">✦ 演示问题</span><span class="demo-chips" id="demo-chips-chat"></span></div>
       <div class="composer-inner">
         <button class="btn btn-default btn-icon" id="upload-btn" title="上传文档（可多选）">
           <span class="ic" id="upload-ic"></span>
@@ -626,6 +650,35 @@ $('doc-search-ic').innerHTML = ICONS.search;
 $('welcome-plus-ic').innerHTML = ICONS.plus;
 $('doc-search').addEventListener('input', () => renderDocs(_allDocs));
 
+/* ---------- 演示问题快捷入口 ---------- */
+const DEMO_QUESTIONS = [
+  '星海5G短信通道项目的项目编号是多少？',
+  '汇信消费项目的成交供应商有几家？',
+  '投标人需要具备什么级别的等保认证？',
+  '现有的所有招标项目有哪些？',
+  '公司的股价是多少？',
+];
+function renderDemoChips() {
+  const html = DEMO_QUESTIONS.map((q, i) =>
+    '<button class="demo-chip" data-q="' + escapeHtml(q) + '"><span class="dc-num">' + (i + 1) + '</span>' + escapeHtml(q) + '</button>'
+  ).join('');
+  ['demo-chips-welcome', 'demo-chips-chat'].forEach(id => {
+    const box = $(id);
+    if (!box) return;
+    box.innerHTML = html;
+    box.querySelectorAll('.demo-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = id === 'demo-chips-welcome' ? 'welcome-input' : 'input';
+        const el = $(target);
+        if (!el) return;
+        el.value = btn.dataset.q;
+        el.focus();
+        if (id === 'demo-chips-chat') showToast('已填入演示问题，按回车发送', 'info');
+      });
+    });
+  });
+}
+
 /* ---------- 欢迎首页 ---------- */
 function renderRecent() {
   const box = $('welcome-recent');
@@ -657,6 +710,7 @@ function renderRecent() {
 }
 function initWelcome() {
   renderRecent();
+  renderDemoChips();
   $('welcome-send').addEventListener('click', welcomeAsk);
   $('welcome-plus').addEventListener('click', () => fileInput.click());
   $('welcome-input').addEventListener('keydown', e => {
